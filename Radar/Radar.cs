@@ -741,7 +741,7 @@ public class Radar : IDisposable
 
         Map map = MapSheet.GetRow(Plugin.ClientState.MapId);
 
-        var rawString = map.Id.ExtractText();
+        var rawString = map.Id.ToString();
         string texturePath = "ui/map/" + rawString + "/" + rawString?.Replace("_", string.Empty).Replace("/", string.Empty) + "_m.tex";
         ISharedImmediateTexture fromGame = Plugin.TextureProvider.GetFromGame(texturePath);
         textureWrap = fromGame.GetWrapOrDefault();

@@ -2,6 +2,10 @@ namespace Radar;
 
 public static class RadarEnum
 {
+    /// <summary>
+    /// Pet and Chocobo are split out of BattleNpc; from Player on, each value is Dalamud's ObjectKind + 2.
+    /// The values index the per-kind arrays saved in the configuration, so keep the order.
+    /// </summary>
     public enum MyObjectKind
     {
         None,
@@ -20,8 +24,10 @@ public static class RadarEnum
         Area,
         Housing,
         Cutscene,
+        ReactionEventObject,
+        Ornament,
         CardStand,
-        Unknown
+        FollowMount
     }
 
     public enum MapMode

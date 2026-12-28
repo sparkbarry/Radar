@@ -1,3 +1,4 @@
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System;
 
@@ -11,5 +12,5 @@ internal static class AreaMap
 
     public static unsafe bool MapVisible => HasMap && AreaMapAddon->IsVisible;
 
-    public static unsafe ref float MapScale => ref *(float*)((byte*)AreaMapAddon + 980);
+    public static unsafe float MapScale => ((AddonAreaMap*)AreaMapAddon)->AreaMap.MarkerPositionScaling;
 }
