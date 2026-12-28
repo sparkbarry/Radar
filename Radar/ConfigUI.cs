@@ -58,7 +58,7 @@ public class ConfigUi : Window, IDisposable
         {
             if (territoryIdToBg == null)
             {
-                territoryIdToBg = TerritoryTypeSheet.ToDictionary((i) => i.RowId, (j) => j.Bg.ExtractText());
+                territoryIdToBg = TerritoryTypeSheet.ToDictionary((i) => i.RowId, (j) => j.Bg.ToString());
                 territoryIdToBg[0] = "未记录区域（数据不可用）";
             }
             return territoryIdToBg;
