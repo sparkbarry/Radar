@@ -1,14 +1,13 @@
 using Dalamud.Configuration;
-using Dalamud.Plugin;
+using Newtonsoft.Json;
 using Radar.CustomObject;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Text.Json.Serialization;
-using static Radar.RadarEnum;
 
 namespace Radar;
 
+// Fields are saved by name, and enums by number. Keep both when changing this class.
 public class Configuration : IPluginConfiguration
 {
     public bool[] Overlay_ShowKinds = Enumerable.Repeat(element: true, 20).ToArray();
@@ -47,11 +46,11 @@ public class Configuration : IPluginConfiguration
 
     public bool ExternalMap_ShowMapInfo = true;
 
-    public int ExternalMap_Mode = 1;
+    public MapMode ExternalMap_Mode = MapMode.Snap;
 
     public bool Overlay2D_Enabled = true;
 
-    public int Overlay2D_DetailLevel = 1;
+    public DetailLevel Overlay2D_DetailLevel = DetailLevel.仅物体名;
 
     public bool Overlay2D_TextStroke = true;
 
@@ -67,7 +66,7 @@ public class Configuration : IPluginConfiguration
 
     public bool Overlay3D_Enabled = true;
 
-    public int Overlay3D_DetailLevel = 1;
+    public DetailLevel Overlay3D_DetailLevel = DetailLevel.仅物体名;
 
     public bool Overlay3D_DrawObjectLineAll;
 
@@ -118,6 +117,8 @@ public class Configuration : IPluginConfiguration
 
     public Vector2 WindowPos = new(50f, 50f);
 
+    // Without Replace, Json.NET merges the defaults back in on load, and deleted defaults return.
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public Dictionary<string, CustomObjectValue> customHighlightObjects = new()
     {
         ["传送灯笼"] = new CustomObjectValue
@@ -140,12 +141,7 @@ public class Configuration : IPluginConfiguration
 
     public bool DeepDungeon_ShowObjectCount;
 
-    [JsonIgnore]
-    private IDalamudPluginInterface pluginInterface;
-
     public int Version { get; set; }
 
-    public void Initialize(IDalamudPluginInterface pluginInterface) => this.pluginInterface = pluginInterface;
-
-    public void Save() => pluginInterface.SavePluginConfig(this);
+    public void Save() => Service.PluginInterface.SavePluginConfig(this);
 }

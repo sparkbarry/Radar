@@ -1,56 +1,48 @@
-using Dalamud.Game.ClientState.Objects;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
-using Dalamud.IoC;
 using Dalamud.Plugin;
-using Dalamud.Plugin.Services;
+using Radar.DeepDungeon;
+using Radar.Drawing;
+using Radar.Objects;
+using Radar.Overlays;
+using Radar.Windows;
 
 namespace Radar;
 
-public class Plugin : IDalamudPlugin
+public sealed class Plugin : IDalamudPlugin
 {
-    private readonly Radar radar;
-    private ConfigUi ConfigUi { get; init; }
+    private const string Command = "/radar";
+
+    private readonly Configuration config;
+    private readonly LargeFont largeFont = new();
+    private readonly DeepDungeonRecorder deepDungeonRecorder;
+    private readonly ObjectScanner scanner;
+    private readonly IOverlay[] overlays;
     private readonly WindowSystem windowSystem = new("Radar");
+    private readonly ConfigWindow configWindow;
 
-    [PluginService] internal static IDalamudPluginInterface PluginInterface { get; private set; }
-
-    [PluginService] internal static IClientState ClientState { get; private set; }
-
-    [PluginService] internal static IFramework Framework { get; private set; }
-
-    [PluginService] internal static IGameGui Gui { get; private set; }
-
-    [PluginService] internal static IChatGui ChatGui { get; private set; }
-
-    [PluginService] internal static IDataManager DataManager { get; private set; }
-
-    [PluginService] internal static ITargetManager TargetManager { get; private set; }
-
-    [PluginService] internal static ICondition Condition { get; private set; }
-
-    [PluginService] internal static ICommandManager CommandManager { get; private set; }
-
-    [PluginService] internal static ITextureProvider TextureProvider { get; private set; }
-
-    [PluginService] internal static IObjectTable ObjectTable { get; private set; }
-
-    [PluginService] internal static IPluginLog PluginLog { get; private set; }
-    public static Configuration Configuration { get; private set; }
-
-    public Plugin()
+    public Plugin(IDalamudPluginInterface pluginInterface)
     {
-        Configuration = (Configuration)PluginInterface.GetPluginConfig() ?? new Configuration();
-        Configuration.Initialize(PluginInterface);
-        radar = new Radar();
-        ConfigUi = new ConfigUi();
-        windowSystem.AddWindow(ConfigUi);
-        if (PluginInterface.Reason != PluginLoadReason.Boot)
-        {
-            ToggleMainUi();
-        }
+        pluginInterface.Create<Service>();
+        config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        CommandManager.AddHandler("/radar", new CommandInfo(OnCommand)
+        deepDungeonRecorder = new DeepDungeonRecorder(config);
+        scanner = new ObjectScanner(config);
+        overlays =
+        [
+            new DeepDungeonOverlay(config),
+            new WorldOverlay(config, largeFont),
+            new MapOverlay(config, largeFont),
+            new HintOverlay(config, largeFont),
+        ];
+
+        configWindow = new ConfigWindow(config);
+        windowSystem.AddWindow(new ExternalMapWindow(config, scanner, largeFont));
+        windowSystem.AddWindow(configWindow);
+        if (pluginInterface.Reason != PluginLoadReason.Boot)
+            configWindow.IsOpen = true;
+
+        Service.CommandManager.AddHandler(Command, new CommandInfo(OnCommand)
         {
             HelpMessage = """
                           Opens the Radar config window.
@@ -60,67 +52,69 @@ public class Plugin : IDalamudPlugin
                           /radar 3d → Toggle 3D overlay
                           /radar custom → Toggle custom object overlay
                           """,
-            ShowInHelp = true,
         });
 
-        PluginInterface.UiBuilder.Draw += DrawUi;
-        PluginInterface.UiBuilder.OpenConfigUi += ToggleMainUi;
-        PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
-    }
-
-    private void OnCommand(string command, string arguments)
-    {
-        if (arguments.Length == 0)
-        {
-            ToggleMainUi();
-            return;
-        }
-
-        var argumentsSplit = arguments.Split(' ');
-        switch (argumentsSplit[0])
-        {
-            case "map":
-                {
-                    Configuration.ExternalMap_Enabled = !Configuration.ExternalMap_Enabled;
-                    ChatGui.Print("[Radar] External Map " + (Configuration.ExternalMap_Enabled ? "Enabled" : "Disabled") + ".");
-                    break;
-                }
-            case "hunt":
-                {
-                    Configuration.OverlayHint_MobHuntView = !Configuration.OverlayHint_MobHuntView;
-                    ChatGui.Print("[Radar] Hunt view " + (Configuration.OverlayHint_MobHuntView ? "Enabled" : "Disabled") + ".");
-                    break;
-                }
-            case "custom":
-                {
-                    Configuration.OverlayHint_CustomObjectView = !Configuration.OverlayHint_CustomObjectView;
-                    ChatGui.Print("[Radar] Custom object view " + (Configuration.OverlayHint_CustomObjectView ? "Enabled" : "Disabled") + ".");
-                    break;
-                }
-            case "2d":
-                {
-                    Configuration.Overlay2D_Enabled = !Configuration.Overlay2D_Enabled;
-                    ChatGui.Print("[Radar] 2D overlay " + (Configuration.Overlay2D_Enabled ? "Enabled" : "Disabled") + ".");
-                    break;
-                }
-            case "3d":
-                {
-                    Configuration.Overlay3D_Enabled = !Configuration.Overlay3D_Enabled;
-                    ChatGui.Print("[Radar] 3D overlay " + (Configuration.Overlay3D_Enabled ? "Enabled" : "Disabled") + ".");
-                    break;
-                }
-        }
+        pluginInterface.UiBuilder.Draw += Draw;
+        pluginInterface.UiBuilder.OpenConfigUi += configWindow.Toggle;
+        pluginInterface.UiBuilder.OpenMainUi += configWindow.Toggle;
     }
 
     public void Dispose()
     {
-        CommandManager.RemoveHandler("/radar");
+        var uiBuilder = Service.PluginInterface.UiBuilder;
+        uiBuilder.Draw -= Draw;
+        uiBuilder.OpenConfigUi -= configWindow.Toggle;
+        uiBuilder.OpenMainUi -= configWindow.Toggle;
+        Service.CommandManager.RemoveHandler(Command);
         windowSystem.RemoveAllWindows();
-        radar.Dispose();
-        ConfigUi.Dispose();
-        PluginInterface.SavePluginConfig(Configuration);
+        deepDungeonRecorder.Dispose();
+        largeFont.Dispose();
+        config.Save();
     }
 
-    private void DrawUi() => windowSystem.Draw();
-    public void ToggleMainUi() => ConfigUi.Toggle();
+    private void Draw()
+    {
+        // The object table is read once per frame; every overlay and the external map draw from that snapshot.
+        scanner.Scan();
+        if (scanner.Player is { } player)
+        {
+            deepDungeonRecorder.Record(scanner.All);
+            foreach (var overlay in overlays)
+                overlay.Draw(player, scanner.Visible);
+        }
+
+        windowSystem.Draw();
+    }
+
+    private void OnCommand(string command, string arguments)
+    {
+        switch (arguments.Split(' ')[0])
+        {
+            case "":
+                configWindow.Toggle();
+                break;
+            case "map":
+                Toggle("External Map", ref config.ExternalMap_Enabled);
+                break;
+            case "hunt":
+                Toggle("Hunt view", ref config.OverlayHint_MobHuntView);
+                break;
+            case "custom":
+                Toggle("Custom object view", ref config.OverlayHint_CustomObjectView);
+                break;
+            case "2d":
+                Toggle("2D overlay", ref config.Overlay2D_Enabled);
+                break;
+            case "3d":
+                Toggle("3D overlay", ref config.Overlay3D_Enabled);
+                break;
+        }
+    }
+
+    private void Toggle(string name, ref bool setting)
+    {
+        setting = !setting;
+        config.Save();
+        Service.ChatGui.Print($"[Radar] {name} {(setting ? "Enabled" : "Disabled")}.");
+    }
 }
