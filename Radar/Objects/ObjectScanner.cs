@@ -2,6 +2,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
+using Radar.DeepDungeon;
 using Radar.Drawing;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,13 +39,13 @@ internal sealed class ObjectScanner(Configuration config)
 
     private TrackedObject? Classify(IGameObject obj)
     {
-        var name = config.NpcBaseMapping.GetValueOrDefault(obj.BaseId) ?? obj.Name.TextValue;
+        var name = DeepDungeonCatalog.GetName(obj.BaseId) ?? obj.Name.TextValue;
 
         if (config.OverlayHint_CustomObjectView
-            && config.customHighlightObjects.TryGetValue(name, out var custom)
+            && config.CustomObjects.TryGetValue(name, out var custom)
             && custom.Enabled)
         {
-            var title = $"{GetKind(obj).ToString().ToUpperInvariant()} {(obj.BaseId != 0 ? obj.BaseId.ToString() : string.Empty)}\n"
+            var title = $"{obj.GetRadarKind().ToString().ToUpperInvariant()} {(obj.BaseId != 0 ? obj.BaseId.ToString() : string.Empty)}\n"
                         + $"Lv.{(obj as ICharacter)?.Level} {name}";
             return new TrackedObject(obj, name, ImGui.ColorConvertFloat4ToU32(custom.Color), Colors.Shadow, title);
         }
@@ -52,7 +53,7 @@ internal sealed class ObjectScanner(Configuration config)
         if (config.OverlayHint_MobHuntView && obj is IBattleNpc npc && hunts.Match(npc) is { } hunt)
             return new TrackedObject(obj, name, hunt.Color, Colors.Shadow, $"{hunt.Title}\nLv.{npc.Level} {name}");
 
-        var kind = (int)GetKind(obj);
+        var kind = (int)obj.GetRadarKind();
         if (!config.Overlay_ShowKinds[kind])
             return null;
         if (config.Overlay_OnlyShowTargetable && (!obj.IsTargetable || obj.ObjectKind == ObjectKind.Mount))
@@ -65,12 +66,4 @@ internal sealed class ObjectScanner(Configuration config)
             ImGui.ColorConvertFloat4ToU32(config.KindColorsBg[kind]),
             null);
     }
-
-    private static MyObjectKind GetKind(IGameObject obj) => obj switch
-    {
-        { ObjectKind: ObjectKind.None } => MyObjectKind.None,
-        IBattleNpc { BattleNpcKind: BattleNpcSubKind.Pet } => MyObjectKind.Pet,
-        IBattleNpc { BattleNpcKind: BattleNpcSubKind.Buddy } => MyObjectKind.Chocobo,
-        _ => (MyObjectKind)(obj.ObjectKind + 2),
-    };
 }

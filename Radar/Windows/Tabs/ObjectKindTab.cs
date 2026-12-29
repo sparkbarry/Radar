@@ -1,12 +1,13 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
+using Radar.Objects;
 using System;
 
 namespace Radar.Windows.Tabs;
 
 internal sealed class ObjectKindTab(Configuration config) : IConfigTab
 {
-    private static readonly MyObjectKind[] Kinds = Enum.GetValues<MyObjectKind>();
+    private static readonly RadarObjectKind[] Kinds = Enum.GetValues<RadarObjectKind>();
 
     public string Title => "类别";
 
@@ -20,10 +21,10 @@ internal sealed class ObjectKindTab(Configuration config) : IConfigTab
         ImGui.SameLine();
         changed |= PresetButton("反选", kind => !config.Overlay_ShowKinds[(int)kind]);
         ImGui.SameLine();
-        changed |= PresetButton("玩家", kind => kind == MyObjectKind.Player);
+        changed |= PresetButton("玩家", kind => kind == RadarObjectKind.Player);
         ImGui.SameLine();
-        changed |= PresetButton("NPC", kind => kind is MyObjectKind.BattleNpc or MyObjectKind.EventNpc or MyObjectKind.Treasure
-                                                   or MyObjectKind.Aetheryte or MyObjectKind.EventObj);
+        changed |= PresetButton("NPC", kind => kind is RadarObjectKind.BattleNpc or RadarObjectKind.EventNpc or RadarObjectKind.Treasure
+                                                   or RadarObjectKind.Aetheryte or RadarObjectKind.EventObj);
         ImGui.SameLine();
         changed |= ImGui.Checkbox("只显示可选中物体", ref config.Overlay_OnlyShowTargetable);
 
@@ -40,7 +41,7 @@ internal sealed class ObjectKindTab(Configuration config) : IConfigTab
         const ImGuiColorEditFlags alpha = ImGuiColorEditFlags.AlphaBar | ImGuiColorEditFlags.AlphaPreview;
         foreach (var kind in Kinds)
         {
-            if (kind == MyObjectKind.None)
+            if (kind == RadarObjectKind.None)
                 continue;
 
             var index = (int)kind;
@@ -55,7 +56,7 @@ internal sealed class ObjectKindTab(Configuration config) : IConfigTab
         return changed;
     }
 
-    private bool PresetButton(string label, Func<MyObjectKind, bool> isShown)
+    private bool PresetButton(string label, Func<RadarObjectKind, bool> isShown)
     {
         if (!ImGui.Button(label))
             return false;

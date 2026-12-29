@@ -10,6 +10,7 @@ internal sealed class ConfigWindow : Window
 {
     private readonly Configuration config;
     private readonly IConfigTab[] tabs;
+    private bool unsaved;
 
     public ConfigWindow(Configuration config)
         : base("Radar##ConfigUi", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse)
@@ -40,8 +41,23 @@ internal sealed class ConfigWindow : Window
         foreach (var tab in tabs)
         {
             using var item = ImRaii.TabItem(tab.Title);
-            if (item.Success && tab.Draw())
-                config.Save();
+            if (item.Success)
+                unsaved |= tab.Draw();
         }
+
+        // A dragged slider changes its setting every frame. Write the file once, when it is let go.
+        if (!ImGui.IsAnyItemActive())
+            SaveChanges();
+    }
+
+    public override void OnClose() => SaveChanges();
+
+    private void SaveChanges()
+    {
+        if (!unsaved)
+            return;
+
+        unsaved = false;
+        config.Save();
     }
 }

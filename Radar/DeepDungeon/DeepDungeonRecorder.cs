@@ -31,22 +31,14 @@ internal sealed class DeepDungeonRecorder : IDisposable
 
         foreach (var obj in objects)
         {
-            if (IsSilverCoffer(obj))
-                silverCofferPositions.Add(obj.Position.ToVector2());
-            else if (IsAccursedHoard(obj))
-                Add(obj, DeepDungeonType.AccursedHoard);
-            else if (IsTrap(obj) && !silverCofferPositions.Contains(obj.Position.ToVector2()))
-                Add(obj, DeepDungeonType.Trap);
+            var position = obj.Position.ToVector2();
+            if (DeepDungeonCatalog.IsSilverCoffer(obj))
+                silverCofferPositions.Add(position);
+            else if (DeepDungeonCatalog.GetRecordType(obj) is { } type
+                     && !(type == DeepDungeonType.Trap && silverCofferPositions.Contains(position)))
+                Add(obj, type);
         }
     }
-
-    private static bool IsSilverCoffer(IGameObject obj) => obj.BaseId == 2007357;
-
-    private static bool IsAccursedHoard(IGameObject obj) => obj.BaseId is 2007542 or 2007543;
-
-    private static bool IsTrap(IGameObject obj) =>
-        obj.BaseId is (>= 2007182 and <= 2007186) or 2009504
-        || (obj.BaseId == 6388 && obj.Position != Vector3.Zero);
 
     private void Add(IGameObject obj, DeepDungeonType type)
     {

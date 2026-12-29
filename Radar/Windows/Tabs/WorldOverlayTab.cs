@@ -14,7 +14,7 @@ internal sealed class WorldOverlayTab(Configuration config) : IConfigTab
         changed |= ImGui.Checkbox("显示当前目标线", ref config.Overlay3D_DrawObjectLineCurrentTarget);
         changed |= ImGui.Checkbox("显示以你为目标的目标线", ref config.Overlay3D_DrawObjectLineTargetingYou);
         changed |= ImGui.Checkbox("显示所有物体目标线", ref config.Overlay3D_DrawObjectLineAll);
-        changed |= ConfigWidgets.EnumSlider("信息显示级别##3d", ref config.Overlay3D_DetailLevel);
+        changed |= ConfigWidgets.DetailLevelSlider("信息显示级别##3d", ref config.Overlay3D_DetailLevel);
         ImGui.Separator();
         ImGui.TextUnformatted("名牌设置");
         changed |= ImGui.Checkbox("大字体##3D", ref config.Overlay3D_UseLargeFont);
@@ -28,10 +28,10 @@ internal sealed class WorldOverlayTab(Configuration config) : IConfigTab
         changed |= RingTypeButton("六边形", RingSegmentsType.Hexagon);
         ImGui.SameLine();
         changed |= RingTypeButton("圆形", RingSegmentsType.Circle);
-        changed |= ImGui.DragFloat2("边框保留宽度", ref config.Overlay3D_ClampVector2, 0.1f, 0f, 1000f);
+        changed |= ImGui.DragFloat2("边框保留宽度", ref config.Overlay3D_EdgeMargin, 0.1f, 0f, 1000f);
         changed |= ImGui.SliderFloat("屏幕内标识大小", ref config.Overlay3D_RingSize, 2f, 50f);
         changed |= ImGui.SliderFloat("边缘标识大小", ref config.Overlay3D_ArrowSize, 5f, 50f);
-        changed |= ImGui.SliderFloat("边缘标识粗细", ref config.Overlay3D_ArrorThickness, 0.5f, 50f);
+        changed |= ImGui.SliderFloat("边缘标识粗细", ref config.Overlay3D_ArrowThickness, 0.5f, 50f);
         changed |= ImGui.SliderFloat("标识描边宽度", ref config.Overlay3D_IconStrokeThickness, 0f, 10f);
         return changed;
     }

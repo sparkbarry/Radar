@@ -23,11 +23,11 @@ internal sealed class SpecialObjectTab(Configuration config) : IConfigTab
         if (config.OverlayHint_MobHuntView)
         {
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("显示S怪", ref config.OverlayHintShowRankS);
+            changed |= ImGui.Checkbox("显示S怪", ref config.OverlayHint_ShowRankS);
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("显示A怪", ref config.OverlayHintShowRankA);
+            changed |= ImGui.Checkbox("显示A怪", ref config.OverlayHint_ShowRankA);
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("显示B怪", ref config.OverlayHintShowRankB);
+            changed |= ImGui.Checkbox("显示B怪", ref config.OverlayHint_ShowRankB);
         }
 
         ImGui.Separator();
@@ -36,7 +36,7 @@ internal sealed class SpecialObjectTab(Configuration config) : IConfigTab
         changed |= ImGui.Checkbox("大字体##hints", ref config.OverlayHint_LargeFont);
         changed |= ImGui.Checkbox("显示目标线(3D)##specialObjects", ref config.OverlayHint_ShowSpecialObjectLine);
         changed |= ImGui.Checkbox("鼠标悬停在窗口时按Alt打开地图链接", ref config.OverlayHint_OpenMapLinkOnAlt);
-        changed |= ImGui.DragFloat2("提示窗口位置", ref config.WindowPos, 1f, 0f, 10000f);
+        changed |= ImGui.DragFloat2("提示窗口位置", ref config.OverlayHint_WindowPos, 1f, 0f, 10000f);
         changed |= ImGui.SliderFloat("提示窗口边框宽度", ref config.OverlayHint_BorderSize, 0f, 5f);
         changed |= ImGui.SliderFloat("窗口背景透明度##overlayHint", ref config.OverlayHint_BgAlpha, 0f, 1f);
         return changed | DrawCustomObjects();
@@ -55,7 +55,7 @@ internal sealed class SpecialObjectTab(Configuration config) : IConfigTab
         ImGui.TableHeadersRow();
 
         var changed = false;
-        foreach (var (name, value) in config.customHighlightObjects.ToArray())
+        foreach (var (name, value) in config.CustomObjects.ToArray())
             changed |= DrawCustomObject(name, value);
         return changed | DrawNewObject();
     }
@@ -63,7 +63,7 @@ internal sealed class SpecialObjectTab(Configuration config) : IConfigTab
     private bool DrawCustomObject(string name, CustomObjectValue value)
     {
         using var id = ImRaii.PushId(name);
-        var objects = config.customHighlightObjects;
+        var objects = config.CustomObjects;
 
         ImGui.TableNextColumn();
         var editedName = name;
@@ -109,7 +109,7 @@ internal sealed class SpecialObjectTab(Configuration config) : IConfigTab
             return false;
         }
 
-        config.customHighlightObjects[newName] = new CustomObjectValue { Color = newColor, Enabled = newEnabled };
+        config.CustomObjects[newName] = new CustomObjectValue { Color = newColor, Enabled = newEnabled };
         newName = string.Empty;
         return true;
     }

@@ -64,26 +64,4 @@ internal static class DrawListExtensions
             drawList.AddPolyline(ref points[0], points.Length, strokeColor, ImDrawFlags.RoundCornersAll, width);
         }
     }
-
-    /// <summary>Draws a dot with an optional label under it, as used on both maps.</summary>
-    public static void AddMapDot(
-        this ImDrawListPtr drawList, Configuration config, Vector2 position, string? label, uint color, uint outlineColor)
-    {
-        if (!string.IsNullOrWhiteSpace(label))
-        {
-            var textPosition = position - new Vector2(ImGui.CalcTextSize(label).X / 2f, 0f);
-            if (config.Overlay2D_TextStroke)
-            {
-                ReadOnlySpan<Vector2> corners = [new(-1f, -1f), new(-1f, 1f), new(1f, -1f), new(1f, 1f)];
-                foreach (var corner in corners)
-                    drawList.AddText(textPosition + corner, outlineColor, label);
-            }
-
-            drawList.AddText(textPosition, color, label);
-        }
-
-        drawList.AddCircleFilled(position, config.Overlay2D_DotSize, color);
-        if (config.Overlay2D_DotStroke != 0f)
-            drawList.AddCircle(position, config.Overlay2D_DotSize, outlineColor, 0, config.Overlay2D_DotStroke);
-    }
 }

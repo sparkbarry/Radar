@@ -3,6 +3,7 @@ using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using Radar.CustomObject;
 using Radar.DeepDungeon;
+using Radar.Drawing;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -103,7 +104,7 @@ internal sealed class DeepDungeonTab(Configuration config) : IConfigTab
 
             foreach (var type in layout.GroupBy(r => r.Type).OrderBy(g => g.Key))
             {
-                var spots = type.GroupBy(r => r.Location2D).OrderByDescending(g => g.Count()).ToArray();
+                var spots = type.GroupBy(r => r.Location.ToVector2()).OrderByDescending(g => g.Count()).ToArray();
                 using var typeNode = Node(2, $"{type.Key} ({spots.Length})", type.Key.ToString(), ImGuiTreeNodeFlags.SpanAvailWidth);
                 if (!typeNode)
                     continue;
@@ -123,7 +124,7 @@ internal sealed class DeepDungeonTab(Configuration config) : IConfigTab
         return;
 
         int CountSpots(DeepDungeonType type) =>
-            layouts.Sum(l => l.Where(r => r.Type == type).Select(r => r.Location2D).Distinct().Count());
+            layouts.Sum(l => l.Where(r => r.Type == type).Select(r => r.Location.ToVector2()).Distinct().Count());
 
         ImRaii.TreeNodeDisposable Node(int level, string label, string id, ImGuiTreeNodeFlags flags)
         {
