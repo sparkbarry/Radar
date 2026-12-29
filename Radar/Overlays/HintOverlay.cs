@@ -26,7 +26,7 @@ internal sealed class HintOverlay(Configuration config, LargeFont largeFont) : I
         using var style = ImRaii.PushStyle(ImGuiStyleVar.WindowRounding, 0f)
                                 .Push(ImGuiStyleVar.WindowBorderSize, config.OverlayHint_BorderSize);
 
-        var position = config.WindowPos;
+        var position = config.OverlayHint_WindowPos;
         foreach (var obj in objects.Where(o => o.IsSpecial).OrderBy(o => Vector3.Distance(o.Position, player.Position)))
         {
             if (obj.Object is not ICharacter character)

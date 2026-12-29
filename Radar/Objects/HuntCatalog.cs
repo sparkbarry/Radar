@@ -29,9 +29,9 @@ internal sealed class HuntCatalog(Configuration config)
 
     public HuntCategory? Match(IBattleNpc npc) => rankByBaseId.GetValueOrDefault(npc.BaseId) switch
     {
-        3 when config.OverlayHintShowRankS => SRank,
-        2 when config.OverlayHintShowRankA => ARank,
-        1 when config.OverlayHintShowRankB => BRank,
+        3 when config.OverlayHint_ShowRankS => SRank,
+        2 when config.OverlayHint_ShowRankA => ARank,
+        1 when config.OverlayHint_ShowRankB => BRank,
         _ when EurekaNameIds.Contains(npc.NameId) => Eureka,
         _ when FateBaseIds.Contains(npc.BaseId) => Fate,
         _ => null,

@@ -1,3 +1,4 @@
+using Radar.DeepDungeon;
 using System.Numerics;
 
 namespace Radar.CustomObject;
@@ -14,6 +15,4 @@ public record DeepDungeonObject
     public uint InstanceId { get; init; }
 
     public DeepDungeonType Type { get; init; }
-
-    internal Vector2 Location2D => new(Location.X, Location.Z);
 }

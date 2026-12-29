@@ -43,15 +43,15 @@ internal sealed class WorldOverlay(Configuration config, LargeFont largeFont) : 
         if (ShouldDrawLine(player, obj))
             drawList.AddLine(playerScreen, target, obj.Foreground);
 
-        var arrowBounds = (viewport.Size / 2f) - config.Overlay3D_ClampVector2;
+        var arrowBounds = (viewport.Size / 2f) - config.Overlay3D_EdgeMargin;
         if (config.Overlay3D_ShowOffscreen && ScreenEdge.Clamp(target, center, arrowBounds, out var edge))
         {
-            var thickness = MathF.Min(config.Overlay3D_RingSize * 2f, config.Overlay3D_ArrorThickness);
+            var thickness = MathF.Min(config.Overlay3D_RingSize * 2f, config.Overlay3D_ArrowThickness);
             drawList.AddArrow(
                 edge, config.Overlay3D_ArrowSize, target - center, thickness, obj.Foreground,
                 obj.Background, config.Overlay3D_IconStrokeThickness);
         }
-        else if (config.Overlay3D_DetailLevel == DetailLevel.仅图标)
+        else if (config.Overlay3D_DetailLevel == DetailLevel.IconOnly)
         {
             var segments = (int)config.Overlay3D_RingType;
             drawList.AddCircleFilled(target, config.Overlay3D_RingSize, obj.Foreground, segments);

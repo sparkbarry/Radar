@@ -12,7 +12,7 @@ using System.Numerics;
 namespace Radar.Overlays;
 
 /// <summary>Dots over the game's own map window (AreaMap).</summary>
-internal sealed class MapOverlay(Configuration config, LargeFont largeFont) : IOverlay
+internal sealed class MapOverlay(Configuration config, MapMarkers markers, LargeFont largeFont) : IOverlay
 {
     /// <param name="Origin">Where the player's pin is.</param>
     /// <param name="Scale">Pixels per yalm.</param>
@@ -27,15 +27,10 @@ internal sealed class MapOverlay(Configuration config, LargeFont largeFont) : IO
         var drawList = ImGui.GetBackgroundDrawList(ImGuiHelpers.MainViewport);
         drawList.PushClipRect(view.Min, view.Max);
 
-        foreach (var obj in objects)
-        {
-            var position = view.Origin + ((obj.Position - player.Position).ToVector2() * view.Scale);
-            var label = obj.GetLabel(config.Overlay2D_DetailLevel, player.Position, "\u3000");
-            drawList.AddMapDot(config, position, label, obj.Foreground, obj.Background);
-        }
-
+        markers.DrawObjects(
+            drawList, objects, player.Position, world => view.Origin + ((world - player.Position).ToVector2() * view.Scale));
         if (config.Overlay2D_ShowCenter)
-            drawList.AddMapDot(config, view.Origin, "ME", Colors.Cyan, Colors.Black);
+            markers.DrawPlayer(drawList, view.Origin, showLabel: true);
 
         if (config.Overlay2D_ShowAssist)
         {

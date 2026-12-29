@@ -23,16 +23,18 @@ internal sealed class ExternalMapWindow : Window
 
     private readonly Configuration config;
     private readonly ObjectScanner scanner;
+    private readonly MapMarkers markers;
     private readonly LargeFont largeFont;
 
     private float zoom = 1f;
     private Vector2 drag;
 
-    public ExternalMapWindow(Configuration config, ObjectScanner scanner, LargeFont largeFont)
+    public ExternalMapWindow(Configuration config, ObjectScanner scanner, MapMarkers markers, LargeFont largeFont)
         : base("mapTexture", BaseFlags)
     {
         this.config = config;
         this.scanner = scanner;
+        this.markers = markers;
         this.largeFont = largeFont;
         RespectCloseHotkey = false;
         DisableWindowSounds = true;
@@ -120,17 +122,14 @@ internal sealed class ExternalMapWindow : Window
         var tint = ImGui.ColorConvertFloat4ToU32(new Vector4(1f, 1f, 1f, config.ExternalMap_MapAlpha));
         drawList.AddImageQuad(texture.Handle, Corner(-half, -half), Corner(half, -half), Corner(half, half), Corner(-half, half), tint);
 
-        foreach (var obj in config.Overlay2D_Enabled ? scanner.Visible : [])
-        {
-            var label = obj.GetLabel(config.Overlay2D_DetailLevel, player.Position, "\u3000");
-            drawList.AddMapDot(config, ToScreen(obj.Position), label, obj.Foreground, obj.Background);
-        }
+        if (config.Overlay2D_Enabled)
+            markers.DrawObjects(drawList, scanner.Visible, player.Position, ToScreen);
 
         if (!config.Overlay2D_ShowCenter)
             return;
 
         var me = ToScreen(player.Position);
-        drawList.AddMapDot(config, me, config.Overlay2D_DetailLevel == DetailLevel.仅图标 ? null : "ME", Colors.Cyan, Colors.Black);
+        markers.DrawPlayer(drawList, me, showLabel: config.Overlay2D_DetailLevel != DetailLevel.IconOnly);
         if (config.Overlay2D_ShowAssist)
         {
             // The quarter circle in front of the player. ImGui angles start at the right and go clockwise.

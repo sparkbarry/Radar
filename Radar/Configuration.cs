@@ -1,26 +1,33 @@
 using Dalamud.Configuration;
 using Newtonsoft.Json;
 using Radar.CustomObject;
+using Radar.Objects;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
 namespace Radar;
 
-// Fields are saved by name, and enums by number. Keep both when changing this class.
+// Fields are saved by name, and enums by number. To rename a field, keep its saved name in a JsonProperty.
 public class Configuration : IPluginConfiguration
 {
-    public bool[] Overlay_ShowKinds = Enumerable.Repeat(element: true, 20).ToArray();
+    private static readonly int KindCount = Enum.GetValues<RadarObjectKind>().Length;
+
+    public bool[] Overlay_ShowKinds = Enumerable.Repeat(element: true, KindCount).ToArray();
 
     public bool Overlay_OnlyShowTargetable = true;
 
     public bool OverlayHint_MobHuntView = true;
 
-    public bool OverlayHintShowRankS = true;
+    [JsonProperty("OverlayHintShowRankS")]
+    public bool OverlayHint_ShowRankS = true;
 
-    public bool OverlayHintShowRankA = true;
+    [JsonProperty("OverlayHintShowRankA")]
+    public bool OverlayHint_ShowRankA = true;
 
-    public bool OverlayHintShowRankB = true;
+    [JsonProperty("OverlayHintShowRankB")]
+    public bool OverlayHint_ShowRankB = true;
 
     public bool OverlayHint_CustomObjectView = true;
 
@@ -50,7 +57,7 @@ public class Configuration : IPluginConfiguration
 
     public bool Overlay2D_Enabled = true;
 
-    public DetailLevel Overlay2D_DetailLevel = DetailLevel.仅物体名;
+    public DetailLevel Overlay2D_DetailLevel = DetailLevel.Name;
 
     public bool Overlay2D_TextStroke = true;
 
@@ -66,7 +73,7 @@ public class Configuration : IPluginConfiguration
 
     public bool Overlay3D_Enabled = true;
 
-    public DetailLevel Overlay3D_DetailLevel = DetailLevel.仅物体名;
+    public DetailLevel Overlay3D_DetailLevel = DetailLevel.Name;
 
     public bool Overlay3D_DrawObjectLineAll;
 
@@ -86,40 +93,28 @@ public class Configuration : IPluginConfiguration
 
     public RingSegmentsType Overlay3D_RingType;
 
-    public Vector4[] KindColors = Enumerable.Repeat(Vector4.One, 20).ToArray();
+    public Vector4[] KindColors = Enumerable.Repeat(Vector4.One, KindCount).ToArray();
 
-    public Vector4[] KindColorsBg = Enumerable.Repeat(new Vector4(0f, 0f, 0f, 0.75f), 20).ToArray();
+    public Vector4[] KindColorsBg = Enumerable.Repeat(new Vector4(0f, 0f, 0f, 0.75f), KindCount).ToArray();
 
-    public Dictionary<uint, string> NpcBaseMapping = new()
-    {
-        [2007358u] = "宝箱（金）",
-        [2007357u] = "宝箱（银）",
-        [2006020u] = "宝箱（拟态怪）",
-        [2007542u] = "埋藏的宝藏",
-        [2007188u] = "转移石冢",
-        [2007182u] = "地雷",
-        [2007183u] = "诱饵陷阱",
-        [2007184u] = "弱化陷阱",
-        [2007185u] = "妨碍陷阱",
-        [2007186u] = "蛙变陷阱",
-        [2009504u] = "獭獭陷阱"
-    };
-
-    public Vector2 Overlay3D_ClampVector2 = new(40f, 40f);
+    [JsonProperty("Overlay3D_ClampVector2")]
+    public Vector2 Overlay3D_EdgeMargin = new(40f, 40f);
 
     public float Overlay3D_RingSize = 6f;
 
     public float Overlay3D_ArrowSize = 10f;
 
-    public float Overlay3D_ArrorThickness = 4f;
+    [JsonProperty("Overlay3D_ArrorThickness")]
+    public float Overlay3D_ArrowThickness = 4f;
 
     public float Overlay3D_IconStrokeThickness = 3f;
 
-    public Vector2 WindowPos = new(50f, 50f);
+    [JsonProperty("WindowPos")]
+    public Vector2 OverlayHint_WindowPos = new(50f, 50f);
 
     // Without Replace, Json.NET merges the defaults back in on load, and deleted defaults return.
-    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    public Dictionary<string, CustomObjectValue> customHighlightObjects = new()
+    [JsonProperty("customHighlightObjects", ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public Dictionary<string, CustomObjectValue> CustomObjects = new()
     {
         ["传送灯笼"] = new CustomObjectValue
         {
@@ -133,7 +128,7 @@ public class Configuration : IPluginConfiguration
         }
     };
 
-    public HashSet<DeepDungeonObject> DeepDungeonObjects = new();
+    public HashSet<DeepDungeonObject> DeepDungeonObjects = [];
 
     public float DeepDungeon_ObjectShowDistance = 100f;
 

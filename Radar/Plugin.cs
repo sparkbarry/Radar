@@ -28,16 +28,17 @@ public sealed class Plugin : IDalamudPlugin
 
         deepDungeonRecorder = new DeepDungeonRecorder(config);
         scanner = new ObjectScanner(config);
+        var markers = new MapMarkers(config);
         overlays =
         [
             new DeepDungeonOverlay(config),
             new WorldOverlay(config, largeFont),
-            new MapOverlay(config, largeFont),
+            new MapOverlay(config, markers, largeFont),
             new HintOverlay(config, largeFont),
         ];
 
         configWindow = new ConfigWindow(config);
-        windowSystem.AddWindow(new ExternalMapWindow(config, scanner, largeFont));
+        windowSystem.AddWindow(new ExternalMapWindow(config, scanner, markers, largeFont));
         windowSystem.AddWindow(configWindow);
         if (pluginInterface.Reason != PluginLoadReason.Boot)
             configWindow.IsOpen = true;
